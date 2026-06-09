@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InstaScrapePro - Admin Panel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .admin-layout { display: flex; flex-direction: column; gap: 24px; flex-grow: 1; }
+
+        .cookie-container { display: flex; align-items: center; gap: 8px; width: 100%; }
+        .cookie-display {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: var(--text-secondary);
+            font-family: monospace;
+            font-size: 12px;
+            flex-grow: 1;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            max-width: 240px;
+        }
+        .cookie-display.revealed { color: var(--text-primary); overflow-x: auto; }
+
+        .btn-action-small {
+            padding: 6px 10px;
+            font-size: 11px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all var(--transition-speed);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border: 1px solid var(--border-color);
+            background: rgba(255,255,255,0.05);
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+        .btn-action-small:hover { background: rgba(255,255,255,0.1); }
+        .btn-action-small.copy-btn { background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.3); color: #60a5fa; }
+        .btn-action-small.copy-btn:hover { background: rgba(59,130,246,0.25); }
+        .btn-action-small.delete-btn { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.3); color: #f87171; }
+        .btn-action-small.delete-btn:hover { background: rgba(239,68,68,0.25); }
+
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            background: rgba(16,185,129,0.1);
+            border: 1px solid rgba(16,185,129,0.3);
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #34d399;
+        }
+        .live-dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: #34d399;
+            box-shadow: 0 0 8px #34d399;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+    </style>
+</head>
+<body>
+    <div class="glow-bg"></div>
+    <div class="app-container">
+
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon"><i class="fa-solid fa-user-shield"></i></div>
+                <div class="logo-text">
+                    <h1>InstaScrape<span>Admin</span></h1>
+                    <p>Oturum ve Cookie Yönetim Paneli</p>
+                </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+                <span class="live-badge"><span class="live-dot"></span> Firebase Canlı</span>
+                <a href="/" class="btn btn-secondary" style="padding:10px 18px;">
+                    <i class="fa-solid fa-arrow-left"></i> Scraper'a Dön
+                </a>
+            </div>
+        </header>
+
+        <div class="admin-layout">
+
+            <!-- Sessions Card -->
+            <section class="card glass-card">
+                <div class="results-header" style="border-bottom:1px solid var(--border-color);padding-bottom:16px;margin-bottom:20px;">
+                    <div class="results-info">
+                        <i class="fa-solid fa-fingerprint icon-purple" style="font-size:24px;"></i>
+                        <div>
+                            <h2>Aktif Instagram Oturumları <small style="font-size:12px;color:var(--text-secondary);font-weight:400;">(Canlı · Firebase)</small></h2>
+                            <p>Sisteme giriş yapmış tüm Instagram hesaplarının oturum bilgileri anlık senkronize edilir.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Kullanıcı Adı</th>
+                                <th>Giriş Tarihi</th>
+                                <th>Session Cookie</th>
+                                <th>Durum</th>
+                                <th width="160" style="text-align:right;">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-sessions-tbody">
+                            <tr>
+                                <td colspan="5" style="text-align:center;color:var(--text-secondary);padding:40px;">
+                                    <i class="fa-solid fa-spinner animate-pulse" style="font-size:24px;display:block;margin-bottom:10px;"></i>
+                                    Firebase bağlantısı kuruluyor...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Scrape History Card -->
+            <section class="card glass-card">
+                <div class="results-header" style="border-bottom:1px solid var(--border-color);padding-bottom:16px;margin-bottom:20px;">
+                    <div class="results-info">
+                        <i class="fa-solid fa-database icon-purple" style="font-size:24px;color:var(--accent-info);"></i>
+                        <div>
+                            <h2>Kazıma Geçmişi <small style="font-size:12px;color:var(--text-secondary);font-weight:400;">(Canlı · Firebase)</small></h2>
+                            <p>Firebase üzerinde saklanan tüm kazıma işlemlerinin geçmişi. Silme işlemi geriye döndürülemez.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Hedef</th>
+                                <th>Tür</th>
+                                <th>Profil Sayısı</th>
+                                <th>Kazıma Tarihi</th>
+                                <th width="100" style="text-align:right;">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-scrapes-tbody">
+                            <tr>
+                                <td colspan="5" style="text-align:center;color:var(--text-secondary);padding:30px;">
+                                    <i class="fa-solid fa-spinner animate-pulse" style="font-size:20px;display:block;margin-bottom:8px;"></i>
+                                    Yükleniyor...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+
+        <footer class="app-footer" style="margin-top:24px;">
+            <p>InstaScrapePro Güvenli Admin Paneli | Çerez bilgilerini 3. şahıslarla paylaşmayınız.</p>
+        </footer>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>

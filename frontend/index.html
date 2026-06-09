@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instagram Scraper Pro</title>
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS for client-side Excel exports -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .history-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: all var(--transition-speed) ease;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            text-align: left;
+        }
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--accent-primary);
+            transform: translateY(-1px);
+        }
+        .history-meta {
+            font-size: 10px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+        .history-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div class="glow-bg"></div>
+    <div class="app-container">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon"><i class="fa-brands fa-instagram"></i></div>
+                <div class="logo-text">
+                    <h1>InstaScrape<span>Pro</span></h1>
+                    <p>Instagram Profil Veri Çıkarıcı</p>
+                </div>
+            </div>
+            <div class="session-badge" id="session-badge">
+                <span class="status-dot red animate-pulse"></span>
+                <span class="status-text">Bağlantı Yok</span>
+            </div>
+        </header>
+
+        <div class="main-layout">
+            <!-- Sidebar: Controls & Auth -->
+            <aside class="sidebar">
+                
+                <!-- Auth Card -->
+                <section class="card glass-card" id="auth-card">
+                    <div class="card-header">
+                        <i class="fa-solid fa-key header-icon"></i>
+                        <h2>Instagram Oturumu</h2>
+                    </div>
+                    
+                    <div class="auth-unlogged" id="auth-unlogged">
+                        <p class="section-desc">Instagram verilerini çekebilmek için giriş yapmanız veya aktif bir Session ID (cookie) sağlamanız gereklidir.</p>
+                        
+                        <div class="tabs">
+                            <button class="tab-btn active" onclick="switchTab('browser-tab')">Otomatik Giriş (Önerilen)</button>
+                            <button class="tab-btn" onclick="switchTab('cookie-tab')">Cookie</button>
+                            <button class="tab-btn" onclick="switchTab('pass-tab')">Şifre</button>
+                        </div>
+                        
+                        <div class="tab-content" id="browser-tab">
+                            <p class="section-desc" style="font-size: 12px; margin-bottom: 12px; line-height: 1.5; color: var(--text-secondary);">Resmi Instagram giriş sayfasını yeni bir pencerede açar. Giriş yaptığınızda program cookie'yi otomatik olarak çeker ve güvenli bir şekilde bağlanır.</p>
+                            <button class="btn btn-accent btn-full" id="browser-login-btn" onclick="handleBrowserLogin()">
+                                <i class="fa-brands fa-instagram"></i> Instagram Girişini Başlat
+                            </button>
+                        </div>
+
+                        <div class="tab-content hidden" id="cookie-tab">
+                            <div class="input-group" style="margin-bottom: 15px;">
+                                <label for="sessionid-input">Session ID Cookie</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-cookie"></i>
+                                    <input type="text" id="sessionid-input" placeholder="örn: 60512068294%3AwUibD...">
+                                </div>
+                                <span class="input-tip">Profilinizden kopyaladığınız sessionid değerini yapıştırın.</span>
+                            </div>
+                            <button class="btn btn-primary btn-full" id="cookie-login-btn" onclick="handleCookieLogin()">
+                                <i class="fa-solid fa-right-to-bracket"></i> Cookie ile Bağlan
+                            </button>
+                        </div>
+                        
+                        <div class="tab-content hidden" id="pass-tab">
+                            <div class="input-group">
+                                <label for="username-input">Kullanıcı Adı</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-user"></i>
+                                    <input type="text" id="username-input" placeholder="kullanıcı adı">
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="password-input">Şifre</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-lock"></i>
+                                    <input type="password" id="password-input" placeholder="••••••••">
+                                </div>
+                            </div>
+                            <div class="input-group hidden" id="2fa-group">
+                                <label for="2fa-input">2FA Doğrulama Kodu</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-shield-halved"></i>
+                                    <input type="text" id="2fa-input" placeholder="6 haneli kod">
+                                </div>
+                            </div>
+                            <button class="btn btn-primary btn-full" id="password-login-btn" onclick="handlePasswordLogin()">
+                                <i class="fa-solid fa-right-to-bracket"></i> Şifre ile Bağlan
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="auth-logged hidden" id="auth-logged">
+                        <div class="user-profile">
+                            <div class="user-avatar" id="logged-avatar">
+                                <i class="fa-solid fa-user-check"></i>
+                            </div>
+                            <div class="user-info">
+                                <h3 id="logged-username">@username</h3>
+                                <p>Durum: Oturum Açık</p>
+                            </div>
+                        </div>
+                        <button class="btn btn-secondary btn-full" onclick="handleLogout()">
+                            <i class="fa-solid fa-right-from-bracket"></i> Oturumu Kapat
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Scrape Settings Card -->
+                <section class="card glass-card">
+                    <div class="card-header">
+                        <i class="fa-solid fa-sliders header-icon"></i>
+                        <h2>Kazıma Ayarları</h2>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="target-input">Hedef Profil Linki veya Kullanıcı Adı</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-link"></i>
+                            <input type="text" id="target-input" placeholder="örn: https://www.instagram.com/instagram/">
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Çekilecek Veri Türü</label>
+                        <div class="scrape-type-grid">
+                            <label class="type-option">
+                                <input type="radio" name="scrape-type" value="followers" checked>
+                                <div class="option-box">
+                                    <i class="fa-solid fa-users"></i>
+                                    <span>Takipçiler</span>
+                                </div>
+                            </label>
+                            <label class="type-option">
+                                <input type="radio" name="scrape-type" value="following">
+                                <div class="option-box">
+                                    <i class="fa-solid fa-user-plus"></i>
+                                    <span>Takip Edilen</span>
+                                </div>
+                            </label>
+                            <label class="type-option">
+                                <input type="radio" name="scrape-type" value="suggested">
+                                <div class="option-box">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                    <span>Önerilenler</span>
+                                </div>
+                            </label>
+                            <label class="type-option">
+                                <input type="radio" name="scrape-type" value="tagged">
+                                <div class="option-box">
+                                    <i class="fa-solid fa-tags"></i>
+                                    <span>Etiketlenenler</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <div class="slider-header">
+                            <label for="amount-input">Maksimum Limit</label>
+                            <span class="slider-val" id="amount-val">50</span>
+                        </div>
+                        <input type="range" id="amount-input" min="5" max="500" step="5" value="50" oninput="updateSliderVal('amount')">
+                    </div>
+
+                    <div class="input-group">
+                        <div class="slider-header">
+                            <label for="delay-input">Gecikme Süresi (Saniye)</label>
+                            <span class="slider-val" id="delay-val">2.0s</span>
+                        </div>
+                        <input type="range" id="delay-input" min="0" max="10" step="0.5" value="2.0" oninput="updateSliderVal('delay')">
+                        <span class="input-tip">Hesabınızın kısıtlanmaması için gecikme kullanılması önerilir.</span>
+                    </div>
+
+                    <button class="btn btn-accent btn-full" id="scrape-btn" onclick="handleScrape()">
+                        <i class="fa-solid fa-play"></i> Kazımayı Başlat
+                    </button>
+                </section>
+
+                <!-- AI Config Card -->
+                <section class="card glass-card">
+                    <div class="card-header">
+                        <i class="fa-solid fa-robot header-icon"></i>
+                        <h2>Yapay Zeka Ayarları (Llama)</h2>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="ai-provider-select">AI Sağlayıcı</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-brain"></i>
+                            <select id="ai-provider-select" onchange="onAIProviderChange()">
+                                <option value="none">Sadece Yerel Kurallar (Çevrimdışı)</option>
+                                <option value="openrouter" selected>OpenRouter (Llama 3/4)</option>
+                                <option value="groq">Groq (Llama 3/4 - Çok Hızlı)</option>
+                                <option value="together">Together AI (Llama 3/4)</option>
+                                <option value="ollama">Yerel Ollama (Çevrimdışı Llama)</option>
+                                <option value="gemini">Google Gemini</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="input-group" id="ai-key-group">
+                        <label for="ai-key-input">API Anahtarı (API Key)</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-key"></i>
+                            <input type="password" id="ai-key-input" placeholder="sk-or-v1-...">
+                        </div>
+                    </div>
+
+                    <div class="input-group" id="ai-model-group">
+                        <label for="ai-model-input">Model İsmi</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-cubes"></i>
+                            <input type="text" id="ai-model-input" placeholder="meta-llama/llama-3.3-70b-instruct:free">
+                        </div>
+                    </div>
+
+                    <div class="input-group hidden" id="ai-endpoint-group">
+                        <label for="ai-endpoint-input">Özel Sunucu Adresi (Endpoint)</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-server"></i>
+                            <input type="text" id="ai-endpoint-input" placeholder="http://localhost:11434">
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary btn-full" id="save-ai-btn" onclick="handleSaveAIConfig()">
+                        <i class="fa-solid fa-floppy-disk"></i> Ayarları Kaydet
+                    </button>
+                </section>
+
+                <!-- Firebase Scrape History Card -->
+                <section class="card glass-card">
+                    <div class="card-header">
+                        <i class="fa-solid fa-clock-rotate-left header-icon"></i>
+                        <h2>Geçmiş Aramalar (Canlı)</h2>
+                    </div>
+                    <p class="section-desc" style="font-size: 11px; margin-bottom: 12px; color: var(--text-secondary);">Firebase üzerinden canlı senkronize edilen arama sonuçları.</p>
+                    <div class="history-list" id="firebase-history-list" style="max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px;">
+                        <div style="text-align: center; color: var(--text-muted); font-size: 12px; padding: 10px;">
+                            <i class="fa-solid fa-spinner animate-pulse"></i> Yükleniyor...
+                        </div>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- Main Content Area: Results & Console -->
+            <main class="content-area">
+                
+                <!-- Welcome/Status Panel -->
+                <section class="card glass-card welcome-panel" id="welcome-panel">
+                    <div class="welcome-content">
+                        <i class="fa-solid fa-circle-nodes welcome-icon animate-pulse"></i>
+                        <h2>Kullanıma Hazır</h2>
+                        <p>Instagram hesabınız ile giriş yapın, bir hedef profil girin ve "Kazımayı Başlat" butonuna tıklayın.</p>
+                    </div>
+                </section>
+
+                <!-- Processing Panel -->
+                <section class="card glass-card hidden" id="process-panel">
+                    <div class="loader-container">
+                        <div class="spinner">
+                            <div class="double-bounce1"></div>
+                            <div class="double-bounce2"></div>
+                        </div>
+                        <h3>Profiller Çekiliyor...</h3>
+                        <p id="process-status">Hedef profil çözümleniyor ve veriler alınıyor...</p>
+                        
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill" id="progress-bar"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Results Panel -->
+                <section class="card glass-card hidden" id="results-panel">
+                    <div class="results-header">
+                        <div class="results-info">
+                            <i class="fa-solid fa-list-check icon-green"></i>
+                            <div>
+                                <h2 id="results-title">Kazıma Sonuçları</h2>
+                                <p id="results-meta">Hedef: @username | Toplam Çekilen: 0</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Export Actions -->
+                        <div class="export-actions">
+                            <button class="btn btn-secondary" onclick="exportData('xlsx')">
+                                <i class="fa-regular fa-file-excel icon-green"></i> Excel (.xlsx)
+                            </button>
+                            <button class="btn btn-secondary" onclick="exportData('csv')">
+                                <i class="fa-solid fa-file-csv icon-blue"></i> CSV
+                            </button>
+                            <button class="btn btn-secondary" onclick="exportData('json')">
+                                <i class="fa-solid fa-code icon-purple"></i> JSON
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filters and Search Area -->
+                    <div class="filter-controls-card">
+                        <div class="filter-group-row">
+                            <div class="filter-item">
+                                <label for="filter-gender"><i class="fa-solid fa-venus-mars"></i> Cinsiyet</label>
+                                <select id="filter-gender" onchange="filterResultsTable()">
+                                    <option value="all">Tümü (Hepsi)</option>
+                                    <option value="female">Kız</option>
+                                    <option value="male">Erkek</option>
+                                    <option value="unknown">Belirsiz</option>
+                                </select>
+                            </div>
+                            <div class="filter-item">
+                                <label for="filter-origin"><i class="fa-solid fa-globe"></i> Köken</label>
+                                <select id="filter-origin" onchange="filterResultsTable()">
+                                    <option value="all">Tümü (Hepsi)</option>
+                                    <option value="russian">Rusya / Rus</option>
+                                    <option value="turkish">Türkiye / Türk</option>
+                                    <option value="other">Diğer</option>
+                                </select>
+                            </div>
+                            <div class="filter-item search-item">
+                                <label for="table-search"><i class="fa-solid fa-magnifying-glass"></i> Hızlı Arama</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="table-search" placeholder="Listelenen profillerde ara..." oninput="filterResultsTable()">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Table container -->
+                    <div class="table-container">
+                        <table id="profiles-table">
+                            <thead>
+                                <tr>
+                                    <th width="80">Avatar</th>
+                                    <th>Kullanıcı Adı</th>
+                                    <th>Tam İsim</th>
+                                    <th>Instagram Kimliği (PK)</th>
+                                    <th>Yapay Zeka Analizi</th>
+                                    <th width="100">Durum</th>
+                                    <th width="110">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="profiles-tbody">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                
+            </main>
+        </div>
+
+        <footer class="app-footer">
+            <p>Made with <i class="fa-solid fa-heart icon-red"></i> for Instagram Scraping | Gecikme ve limit ayarlarına uyunuz.</p>
+        </footer>
+    </div>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
