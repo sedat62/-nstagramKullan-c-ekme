@@ -945,19 +945,21 @@ def login(data: LoginRequest):
         # Dump session settings
         cl.dump_settings(SESSION_FILE)
         
+        curr_sessionid = (data.sessionid or "").strip()
         try:
-            curr_sessionid = (data.sessionid or cl.private.cookies.get("sessionid") or "").strip()
+            fetched_sessionid = (cl.private.cookies.get("sessionid") or "").strip()
+            if fetched_sessionid:
+                curr_sessionid = fetched_sessionid
             if curr_sessionid:
                 log_admin_session(cl.username, curr_sessionid)
         except Exception as e:
-            curr_sessionid = data.sessionid or ""
             print(f"Error logging admin session in /api/login: {e}")
         
         return {
             "status": "success",
             "username": cl.username,
             "user_id": cl.user_id,
-            "sessionid": curr_sessionid if "curr_sessionid" in dir() else (data.sessionid or "")
+            "sessionid": curr_sessionid
         }
     except Exception as e:
         error_msg = str(e)
